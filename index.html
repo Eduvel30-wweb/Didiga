@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>un detalle para ti</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Instrument+Serif:wght@400;500&display=swap');
+
+        :root {
+            --space-dark: #030712;
+            --space-mid: #0a0e1a;
+            --star-gold: #f0c060;
+            --nebula-blue: #3b5bdb;
+            --nebula-purple: #7048d8;
+            --nebula-pink: #c77dff;
+            --text-light: #e2e8f0;
+            --text-dim: #94a3b8;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Instrument Serif', serif;
+            background: var(--space-dark);
+            color: var(--text-light);
+            overflow-x: hidden;
+        }
+
+        .heading-font { font-family: 'Playfair Display', serif; }
+
+        /* ── STARFIELD ── */
+        #starfield-canvas {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* ── PASSWORD SCREEN ── */
+        #password-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: radial-gradient(ellipse at 50% 40%, #0d1b3e 0%, #030712 70%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .pw-box {
+            text-align: center;
+            max-width: 420px;
+            width: 90%;
+            padding: 3rem 2rem;
+            border: 1px solid rgba(240,192,96,0.25);
+            border-radius: 1.5rem;
+            background: rgba(10,14,26,0.85);
+            backdrop-filter: blur(18px);
+        }
+
+        .pw-stars-ring {
+            font-size: 2.6rem;
+            letter-spacing: 0.3em;
+            display: block;
+            margin-bottom: 1rem;
+            opacity: 0.7;
+        }
+
+        .pw-input {
+            width: 100%;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(240,192,96,0.35);
+            border-radius: 0.75rem;
+            color: var(--star-gold);
+            font-size: 1.6rem;
+            letter-spacing: 0.35em;
+            text-align: center;
+            padding: 0.8rem 1rem;
+            outline: none;
+            font-family: 'Playfair Display', serif;
+            margin-top: 1.5rem;
+            transition: border-color 0.3s;
+        }
+        .pw-input:focus { border-color: var(--star-gold); }
+
+        .pw-btn {
+            margin-top: 1.25rem;
+            padding: 0.75rem 2.5rem;
+            border-radius: 999px;
+            border: 1px solid var(--star-gold);
+            background: transparent;
+            color: var(--star-gold);
+            font-size: 0.75rem;
+            letter-spacing: 0.25em;
+            cursor: pointer;
+            transition: background 0.25s, color 0.25s;
+        }
+        .pw-btn:hover { background: var(--star-gold); color: #030712; }
+
+        .pw-error {
+            margin-top: 0.85rem;
+            font-size: 0.78rem;
+            color: #ff6b6b;
+            letter-spacing: 0.12em;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .pw-error.show { opacity: 1; }
+
+        /* ── MAIN WRAP ── */
+        #main-content { position: relative; z-index: 10; }
+
+        /* ── NAV ── */
+        nav {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            z-index: 50;
+            border-bottom: 1px solid rgba(240,192,96,0.1);
+            background: rgba(3,7,18,0.75);
+            backdrop-filter: blur(20px);
+        }
+
+        .nav-link {
+            position: relative;
+            color: var(--text-dim);
+            transition: color 0.3s;
+            cursor: pointer;
+        }
+        .nav-link:hover { color: var(--star-gold); }
+        .nav-link::after {
+            content:'';
+            position:absolute;
+            width:0; height:1px;
+            bottom:-2px; left:0;
+            background: var(--star-gold);
+            transition: width 0.3s;
+        }
+        .nav-link:hover::after { width:100%; }
+
+        /* ── HERO ── */
+        .hero-section {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nebula-bg {
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 60% 50% at 70% 40%, rgba(59,91,219,0.18) 0%, transparent 70%),
+                radial-gradient(ellipse 40% 60% at 20% 70%, rgba(112,72,216,0.15) 0%, transparent 65%),
+                radial-gradient(ellipse 50% 40% at 50% 20%, rgba(199,125,255,0.10) 0%, transparent 60%);
+            pointer-events: none;
+        }
+
+        /* ── SECTIONS ── */
+        .space-section {
+            position: relative;
+            padding: 6rem 0;
+        }
+
+        .section-dark {
+            background: linear-gradient(180deg, var(--space-dark) 0%, #060c1f 100%);
+        }
+
+        .section-mid {
+            background: linear-gradient(180deg, #060c1f 0%, var(--space-dark) 100%);
+        }
+
+        .gold-line {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.7rem;
+            letter-spacing: 0.2em;
+            color: var(--star-gold);
+            text-transform: uppercase;
+        }
+        .gold-line span { display: block; width: 1.5rem; height: 1px; background: var(--star-gold); }
+
+        /* ── PHOTO FRAME ── */
+        .photo-frame {
+            transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .photo-frame:hover {
+            transform: scale(1.04) rotate(1deg);
+            box-shadow: 0 0 0 10px rgba(240,192,96,0.1);
+        }
+
+        /* ── GLASS CARD ── */
+        .glass-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(240,192,96,0.15);
+            backdrop-filter: blur(12px);
+            border-radius: 1.25rem;
+        }
+
+        /* ── LETTER ── */
+        .letter-paper {
+            background: #0d1b38;
+            border: 1px solid rgba(240,192,96,0.2);
+            box-shadow: 0 0 80px rgba(59,91,219,0.15);
+            border-radius: 1.5rem;
+        }
+
+        /* ── QUALITIES ── */
+        .quality-word {
+            position: absolute;
+        }
+
+        /* ── BUTTONS ── */
+        .btn-primary {
+            padding: 1rem 2rem;
+            background: rgba(240,192,96,0.12);
+            border: 1px solid rgba(240,192,96,0.5);
+            color: var(--star-gold);
+            border-radius: 999px;
+            font-size: 0.75rem;
+            letter-spacing: 0.2em;
+            cursor: pointer;
+            transition: background 0.25s;
+            text-transform: uppercase;
+        }
+        .btn-primary:hover { background: rgba(240,192,96,0.25); }
+
+        .btn-ghost {
+            padding: 1rem 1.5rem;
+            border: 1px solid rgba(240,192,96,0.25);
+            color: var(--text-dim);
+            border-radius: 999px;
+            font-size: 0.75rem;
+            letter-spacing: 0.15em;
+            cursor: pointer;
+            background: transparent;
+            transition: border-color 0.25s;
+            text-transform: uppercase;
+        }
+        .btn-ghost:hover { border-color: rgba(240,192,96,0.6); color: var(--star-gold); }
+
+        /* ── SCROLL HINT ── */
+        .scroll-hint {
+            position: absolute;
+            bottom: 2.5rem;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+        }
+
+        /* ── FINAL SECTION ── */
+        .final-section {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(ellipse at 50% 50%, #0a1628 0%, var(--space-dark) 80%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* ── SHOOTING STAR ── */
+        .shooting-star {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: white;
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        /* intro screen */
+        #intro-screen {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(ellipse at 50% 35%, #071030 0%, #030712 75%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9000;
+            transition: opacity 1s;
+        }
+
+        .intro-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(240,192,96,0.25);
+            color: var(--text-dim);
+            font-size: 0.65rem;
+            letter-spacing: 0.2em;
+            padding: 0.5rem 1.5rem;
+            border-radius: 999px;
+        }
+
+        .pulse-dot {
+            width: 0.5rem; height: 0.5rem;
+            background: var(--star-gold);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%,100% { opacity:1; }
+            50% { opacity:0.2; }
+        }
+
+        /* lightbox */
+        #lightbox {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.93);
+            z-index: 99999;
+            align-items: center;
+            justify-content: center;
+        }
+        #lightbox.hidden { display: none; }
+        #lightbox:not(.hidden) { display: flex; }
+    </style>
+</head>
+<body>
+
+    <!-- STARFIELD CANVAS (always visible) -->
+    <canvas id="starfield-canvas"></canvas>
+
+    <!-- ══════════════ PASSWORD SCREEN ══════════════ -->
+    <div id="password-screen">
+        <div class="pw-box">
+            <span class="pw-stars-ring">✦ ✧ ✦ ✧ ✦</span>
+            <div class="heading-font" style="font-size:1.6rem; color: var(--star-gold); letter-spacing:0.05em;">ACCESO AL UNIVERSO</div>
+            <p style="font-size:0.8rem; color: var(--text-dim); margin-top:0.5rem; letter-spacing:0.1em;">
+                Este espacio es solo para quienes saben la clave
+            </p>
+            <input 
+                id="pw-input" 
+                class="pw-input" 
+                type="password" 
+                placeholder="· · · · · · · ·"
+                autocomplete="off"
+                onkeydown="if(event.key==='Enter') checkPassword()"
+            >
+            <br>
+            <button class="pw-btn" onclick="checkPassword()">ENTRAR ✦</button>
+            <div id="pw-error" class="pw-error">Contraseña incorrecta. Intenta de nuevo.</div>
+        </div>
+    </div>
+
+    <!-- ══════════════ INTRO SCREEN ══════════════ -->
+    <div id="intro-screen">
+        <div style="max-width:640px; text-align:center; padding:2rem; position:relative;">
+
+            <div class="intro-badge">
+                <div class="pulse-dot"></div>
+                UN REGALO ESPECIAL
+            </div>
+
+            <h1 class="heading-font" style="font-size:clamp(64px,10vw,120px); line-height:0.88; color:white; letter-spacing:-0.02em; margin-top:1.5rem;">
+                UN DETALLE<br><span style="color:var(--star-gold)">PARA TI</span>
+            </h1>
+
+            <p style="color:var(--text-dim); max-width:280px; margin:1.5rem auto 0; font-size:1.05rem; line-height:1.5;">
+                Hay personas que dejan huellas doradas en el alma.<br>
+                Tú plantaste un universo entero.
+            </p>
+
+            <div onclick="startExperience()" style="margin-top:3.5rem; cursor:pointer; display:inline-block;">
+                <div class="btn-primary" style="font-size:0.8rem; padding:1.25rem 2.5rem;">
+                    COMENZAR LA EXPERIENCIA &nbsp;✦
+                </div>
+                <div style="font-size:0.62rem; color:var(--text-dim); margin-top:1.25rem; letter-spacing:0.2em;">
+                    — DESLIZA PARA DESCUBRIR —
+                </div>
+            </div>
+
+            <div style="position:absolute; bottom:-3rem; left:50%; transform:translateX(-50%); color:rgba(240,192,96,0.4); font-size:0.62rem; letter-spacing:0.2em; white-space:nowrap;">
+                PARA MI AMIGA, PRIMA, CONFIDENTE
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════════════ MAIN CONTENT ══════════════ -->
+    <div id="main-content" style="display:none;">
+
+        <!-- NAV -->
+        <nav>
+            <div style="max-width:1400px; margin:0 auto; padding:1.25rem 2rem; display:flex; align-items:center; justify-content:space-between;">
+                <div onclick="restartExperience()" style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
+                    <span style="color:var(--star-gold); font-size:1.4rem;">✦</span>
+                    <span class="heading-font" style="font-size:1.1rem; letter-spacing:-0.02em;">un detalle</span>
+                </div>
+                <div style="display:flex; gap:2rem; font-size:0.7rem; letter-spacing:0.15em;">
+                    <a class="nav-link" onclick="scrollTo('hero')">INICIO</a>
+                    <a class="nav-link" onclick="scrollTo('gallery')">RECUERDOS</a>
+                    <a class="nav-link" onclick="scrollTo('moments')">MOMENTOS</a>
+                    <a class="nav-link" onclick="scrollTo('letter')">LA CARTA</a>
+                    <a class="nav-link" onclick="scrollTo('final')">FINAL</a>
+                </div>
+                <div style="font-size:0.65rem; letter-spacing:0.2em; border:1px solid rgba(240,192,96,0.3); padding:0.35rem 1rem; border-radius:999px; color:var(--text-dim);">
+                    PARA TI ✦
+                </div>
+            </div>
+        </nav>
+
+        <!-- ── HERO ── -->
+        <section id="hero" class="hero-section">
+            <div class="nebula-bg"></div>
+
+            <div style="max-width:1400px; margin:0 auto; padding:0 2rem; display:grid; grid-template-columns:1fr 1fr; gap:3rem; align-items:center; padding-top:5rem; width:100%;">
+                <div>
+                    <div class="gold-line" style="margin-bottom:1.5rem;">
+                        <span></span>DEDICADO A TI<span></span>
+                    </div>
+
+                    <h2 class="heading-font" style="font-size:clamp(48px,6vw,82px); line-height:1; letter-spacing:-0.02em; color:white;">
+                        Amiga.<br>
+                        Prima.<br>
+                        Confidente.<br>
+                        <span style="color:var(--star-gold);">Mi VERCION MUJER XD </span>
+                    </h2>
+
+                    <p style="margin-top:2rem; color:var(--text-dim); font-size:1.1rem; max-width:320px; line-height:1.6;">
+                        Este es un espacio solo para nosotras.
+                        Un rincón cósmico lleno de cariño y recuerdos.
+                    </p>
+
+                    <div style="margin-top:2.5rem; display:flex; gap:1rem; flex-wrap:wrap;">
+                        <button class="btn-primary" onclick="scrollTo('gallery')">EXPLORAR RECUERDOS →</button>
+                        <button class="btn-ghost" onclick="openLightbox(0)">VER FOTO</button>
+                    </div>
+                </div>
+
+                <div style="display:flex; justify-content:center;">
+                    <div class="photo-frame" style="width:100%; max-width:380px; background: rgba(255,255,255,0.04); border:1px solid rgba(240,192,96,0.2); border-radius:1.25rem; padding:1rem; box-shadow:0 0 60px rgba(59,91,219,0.2); transform:rotate(2deg);">
+                        <img src="imagenes/imagen2.png" style="width:100%; aspect-ratio:4/5; object-fit:cover; border-radius:0.75rem;" alt="Tú">
+                        <div style="font-size:0.65rem; color:var(--text-dim); letter-spacing:0.15em; margin-top:0.75rem; text-align:right;">Nosotras • siempre ✦</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="scroll-hint">
+                <div style="font-size:0.62rem; color:var(--text-dim); letter-spacing:0.2em; margin-bottom:0.5rem;">SCROLL PARA DESCUBRIR</div>
+                <div style="width:1px; height:3rem; background:linear-gradient(to bottom,transparent,rgba(240,192,96,0.5),transparent); margin:0 auto;"></div>
+            </div>
+        </section>
+
+        <!-- ── GALLERY ── -->
+        <section id="gallery" class="space-section section-dark">
+            <div style="max-width:1400px; margin:0 auto; padding:0 2rem;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:1px solid rgba(240,192,96,0.12); padding-bottom:2rem; margin-bottom:3rem;">
+                    <div>
+                        <div class="gold-line" style="margin-bottom:0.75rem;"><span></span>Galería íntima</div>
+                        <h2 class="heading-font" style="font-size:clamp(32px,4vw,52px); letter-spacing:-0.02em;">Nuestros momentos capturados</h2>
+                    </div>
+                    <div style="max-width:200px; font-size:0.85rem; color:var(--text-dim); text-align:right;">
+                        Cuatro instantáneas que contienen mil emociones. Haz clic para ampliar.
+                    </div>
+                </div>
+                <div id="gallery-grid" style="display:grid; grid-template-columns:repeat(4,1fr); gap:1.5rem;"></div>
+            </div>
+        </section>
+
+        <!-- ── MOMENTS ── -->
+        <section id="moments" class="space-section section-mid">
+            <div style="max-width:1400px; margin:0 auto; padding:0 2rem;">
+                <div style="display:grid; grid-template-columns:1fr 3fr; gap:3rem;">
+                    <div style="position:sticky; top:6rem; align-self:start;">
+                        <div class="gold-line" style="margin-bottom:0.75rem;"><span></span>CAPÍTULOS</div>
+                        <h2 class="heading-font" style="font-size:clamp(32px,4vw,48px); line-height:1; letter-spacing:-0.02em;">Momentos que atesoramos</h2>
+                        <div style="width:100%; height:1px; background:rgba(240,192,96,0.2); margin:2rem 0;"></div>
+                        <p style="font-size:0.85rem; color:var(--text-dim); line-height:1.7;">
+                            Cada uno de estos recuerdos brilla como una estrella en nuestra historia.
+                        </p>
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:5rem;">
+
+                        <!-- moment 1 -->
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:2rem; align-items:center;">
+                            <div onclick="openLightbox(0)" class="photo-frame" style="cursor:pointer; overflow:hidden; border-radius:1.25rem; border:1px solid rgba(240,192,96,0.15);">
+                                <img src="imagenes/imagen1.png" style="width:100%; display:block;" alt="">
+                            </div>
+                            <div>
+                                <div style="font-size:3.5rem; color:rgba(240,192,96,0.08); font-weight:300; line-height:1;">01</div>
+                                <div class="gold-line" style="font-size:0.65rem; margin:0.5rem 0;"><span></span>La chispa de siempre</div>
+                                <h3 class="heading-font" style="font-size:2rem; line-height:1.1; letter-spacing:-0.02em;">Cuando la noche nos une</h3>
+                                <p style="margin-top:1rem; color:var(--text-dim); font-size:0.9rem; line-height:1.7;">
+                                    Hay noches que se quedan grabadas para siempre. Esa luz cálida de fondo, la señal de victoria en nuestras manos, y esa risa que no necesita motivo.
+                                </p>
+                                <div style="margin-top:1.5rem; font-size:0.7rem; display:flex; align-items:center; gap:0.75rem;">
+                                    <span style="border:1px solid rgba(240,192,96,0.25); padding:0.35rem 0.85rem; border-radius:999px;">✌️</span>
+                                    <span style="color:var(--nebula-pink);">— Nosotros, siempre</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- moment 2 -->
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:2rem; align-items:center;">
+                            <div style="order:2">
+                                <div style="font-size:3.5rem; color:rgba(240,192,96,0.08); font-weight:300; line-height:1;">02</div>
+                                <div class="gold-line" style="font-size:0.65rem; margin:0.5rem 0;"><span></span>Luces de colores</div>
+                                <h3 class="heading-font" style="font-size:2rem; line-height:1.1; letter-spacing:-0.02em;">El mundo se tiñe de rosa</h3>
+                                <p style="margin-top:1rem; color:var(--text-dim); font-size:0.9rem; line-height:1.7;">
+                                    Las luces cambian, el ambiente cambia, pero lo que somos tú y yo nunca cambia. En medio de todo ese color, la única constante eres tú.
+                                </p>
+                                <div style="margin-top:1.5rem; font-size:0.7rem; display:flex; align-items:center; gap:0.75rem;">
+                                    <span style="border:1px solid rgba(240,192,96,0.25); padding:0.35rem 0.85rem; border-radius:999px;">🌈</span>
+                                    <span style="color:var(--nebula-pink);">— Juntos, donde sea</span>
+                                </div>
+                            </div>
+                            <div onclick="openLightbox(1)" class="photo-frame" style="cursor:pointer; overflow:hidden; border-radius:1.25rem; border:1px solid rgba(240,192,96,0.15); order:1">
+                                <img src="imagenes/imagen2.png" style="width:100%; display:block;" alt="">
+                            </div>
+                        </div>
+
+                        <!-- moment 3 -->
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:2rem; align-items:center;">
+                            <div onclick="openLightbox(2)" class="photo-frame" style="cursor:pointer; overflow:hidden; border-radius:1.25rem; border:1px solid rgba(240,192,96,0.15);">
+                                <img src="imagenes/imagen3.png" style="width:100%; display:block;" alt="">
+                            </div>
+                            <div>
+                                <div style="font-size:3.5rem; color:rgba(240,192,96,0.08); font-weight:300; line-height:1;">03</div>
+                                <div class="gold-line" style="font-size:0.65rem; margin:0.5rem 0;"><span></span>Corazones elegidos</div>
+                                <h3 class="heading-font" style="font-size:2rem; line-height:1.1; letter-spacing:-0.02em;">Bajo el mismo cielo azul</h3>
+                                <p style="margin-top:1rem; color:var(--text-dim); font-size:0.9rem; line-height:1.7;">
+                                    Somos primos de sangre, pero sobre todo somos almas que se eligieron. Y cada vez que te miro sé que el universo hizo bien en ponernos juntos.
+                                </p>
+                                <div style="margin-top:1.5rem; font-size:0.7rem; display:flex; align-items:center; gap:0.75rem;">
+                                    <span style="border:1px solid rgba(240,192,96,0.25); padding:0.35rem 0.85rem; border-radius:999px;">❤️</span>
+                                    <span style="color:var(--nebula-pink);">— Familia y mucho más</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- moment 4 -->
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:2rem; align-items:center;">
+                            <div style="order:2">
+                                <div style="font-size:3.5rem; color:rgba(240,192,96,0.08); font-weight:300; line-height:1;">04</div>
+                                <div class="gold-line" style="font-size:0.65rem; margin:0.5rem 0;"><span></span>Siempre ahí</div>
+                                <h3 class="heading-font" style="font-size:2rem; line-height:1.1; letter-spacing:-0.02em;">La sonrisa que me da fuerza</h3>
+                                <p style="margin-top:1rem; color:var(--text-dim); font-size:0.9rem; line-height:1.7;">
+                                    Esa sonrisa tuya que aparece incluso cuando no hay motivo aparente. Esa es la que me recuerda que todo va a estar bien.
+                                </p>
+                                <div style="margin-top:1.5rem; font-size:0.7rem; display:flex; align-items:center; gap:0.75rem;">
+                                    <span style="border:1px solid rgba(240,192,96,0.25); padding:0.35rem 0.85rem; border-radius:999px;">🤍</span>
+                                    <span style="color:var(--nebula-pink);">— Siempre</span>
+                                </div>
+                            </div>
+                            <div onclick="openLightbox(3)" class="photo-frame" style="cursor:pointer; overflow:hidden; border-radius:1.25rem; border:1px solid rgba(240,192,96,0.15); order:1">
+                                <img src="imagenes/imagen4.png" style="width:100%; display:block;" alt="">
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ── LETTER ── -->
+        <section id="letter" class="space-section section-dark">
+            <div style="max-width:1400px; margin:0 auto; padding:0 2rem;">
+                <div style="text-align:center; margin-bottom:3rem;">
+                    <div class="gold-line" style="justify-content:center; margin-bottom:0.75rem;"><span></span>UN MENSAJE DEL UNIVERSO<span></span></div>
+                    <h2 class="heading-font" style="font-size:clamp(32px,5vw,60px); letter-spacing:-0.02em;">La carta</h2>
+                </div>
+
+                <div style="display:flex; justify-content:center;">
+                    <div id="envelope" onclick="openLetter()" style="cursor:pointer; transition:all 0.7s;">
+                        <svg width="320" height="240" viewBox="0 0 320 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <rect x="20" y="20" width="280" height="190" rx="8" ry="8" fill="rgba(10,14,26,0.9)" stroke="rgba(240,192,96,0.5)" stroke-width="1.5"/>
+                            <path d="M20 20 L160 120 L300 20" stroke="rgba(240,192,96,0.6)" stroke-width="1.5" stroke-linejoin="round" fill="rgba(7,16,48,0.8)"/>
+                            <path d="M20 210 L160 130 L300 210" fill="rgba(59,91,219,0.15)"/>
+                            <text x="160" y="158" text-anchor="middle" fill="rgba(240,192,96,0.6)" font-size="13" font-family="serif" letter-spacing="4">PARA TI ✦</text>
+                        </svg>
+                    </div>
+                </div>
+
+                <div id="letter-content" class="letter-paper hidden" style="max-width:640px; margin:2rem auto 0; padding:3.5rem; line-height:1.75; font-size:0.95rem; color:var(--text-light);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2.5rem;">
+                        <div style="font-size:0.65rem; letter-spacing:0.2em; color:var(--text-dim);">16 DE MARZO • 2026</div>
+                        <button class="btn-ghost" onclick="closeLetter()" style="font-size:0.65rem; padding:0.5rem 1.25rem;">CERRAR</button>
+                    </div>
+                    <div style="color:var(--text-light);">
+                        <p style="margin-bottom:1.5rem;">Querida mía,</p>
+                        <p style="margin-bottom:1.5rem; color:var(--text-dim);">Si estás leyendo esto es porque quería darte algo que no cabe en un mensaje de texto ni en una llamada rápida. Quería crear un lugar donde lo nuestro tuviera el espacio que merece.</p>
+                        <p style="margin-bottom:1.5rem; color:var(--text-dim);">Eres mi prima de sangre, pero más que eso, eres la amiga que elegí con el alma. La confidente que sabe mis verdades más profundas y las guarda como tesoros. Eres ese "yo" paralelo que entiendo sin explicaciones y que me entiende igual.</p>
+                        <p style="margin-bottom:1.5rem; color:var(--text-dim);">Gracias por cada foto tomada juntos, por cada momento de complicidad, por cada risa que nos hizo doblar de felicidad.</p>
+                        <p style="font-weight:500; color:var(--text-light);">Donde quiera que estemos, lo que somos tú y yo no necesita distancia ni tiempo para mantenerse vivo. Somos de esos vínculos que no se explican, solo se sienten.</p>
+                        <div style="padding-top:2rem; margin-top:2rem; border-top:1px solid rgba(240,192,96,0.15); display:flex; justify-content:space-between; align-items:flex-end;">
+                            <div>
+                                <div style="font-size:0.65rem; letter-spacing:0.2em; color:var(--star-gold);">CON TODO MI CORAZÓN</div>
+                                <div class="heading-font" style="font-size:1.5rem; margin-top:0.25rem;">Tu primo, amigo y cómplice</div>
+                            </div>
+                            <div style="font-size:2rem; color:rgba(240,192,96,0.2);">✦</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ── CONSTELLATION ── -->
+        <section id="constellation" class="space-section section-dark">
+            <div style="max-width:1400px; margin:0 auto; padding:0 2rem;">
+                <div style="display:grid; grid-template-columns:5fr 7fr; gap:4rem; align-items:center;">
+                    <div>
+                        <div class="gold-line" style="margin-bottom:1rem;"><span></span>NUESTRA HISTORIA EN EL CIELO</div>
+                        <h2 class="heading-font" style="font-size:clamp(36px,5vw,60px); line-height:1; letter-spacing:-0.02em;">Constelación<br>de recuerdos</h2>
+                        <p style="margin-top:1.5rem; color:var(--text-dim); max-width:300px; line-height:1.7;">
+                            Cada estrella es un momento vivido juntas. Acércate con el ratón y observa cómo se conectan.
+                        </p>
+                        <div style="margin-top:2rem; font-size:0.7rem; display:flex; flex-wrap:wrap; gap:1.5rem; color:var(--text-dim);">
+                            <div style="display:flex; align-items:center; gap:0.5rem;"><div style="width:0.75rem; height:1px; background:var(--star-gold);"></div>BRILLANTE</div>
+                            <div style="display:flex; align-items:center; gap:0.5rem;"><div style="width:0.75rem; height:1px; background:var(--star-gold);"></div>LEAL</div>
+                            <div style="display:flex; align-items:center; gap:0.5rem;"><div style="width:0.75rem; height:1px; background:var(--star-gold);"></div>ETÉREA</div>
+                        </div>
+                    </div>
+                    <div style="background:#030916; border-radius:1.5rem; aspect-ratio:16/9; position:relative; overflow:hidden; border:1px solid rgba(240,192,96,0.1); box-shadow:0 0 60px rgba(59,91,219,0.1);">
+                        <canvas id="constellation-canvas" style="position:absolute; inset:0;"></canvas>
+                        <div style="position:absolute; bottom:1.5rem; left:1.5rem; font-size:0.65rem; background:rgba(0,0,0,0.5); padding:0.4rem 1rem; border-radius:999px; color:var(--text-dim); letter-spacing:0.1em;">
+                            mueve tu cursor • las estrellas se iluminan
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ── MESSAGES ── -->
+        <section class="space-section section-mid">
+            <div style="max-width:1400px; margin:0 auto; padding:0 2rem;">
+                <div style="text-align:center; margin-bottom:3rem;">
+                    <span style="padding:0.4rem 1.25rem; border:1px solid rgba(199,125,255,0.4); color:var(--nebula-pink); border-radius:999px; font-size:0.65rem; letter-spacing:0.2em;">JARDÍN DE AFIRMACIONES</span>
+                    <h2 class="heading-font" style="font-size:clamp(32px,5vw,60px); letter-spacing:-0.02em; margin-top:1.25rem;">Mensajes que te mereces</h2>
+                    <p style="color:var(--text-dim); max-width:320px; margin:0.75rem auto 0;">Pequeñas estrellas digitales que puedes recoger cuando quieras.</p>
+                </div>
+                <div id="messages-container" style="display:grid; grid-template-columns:repeat(3,1fr); gap:1.5rem;"></div>
+            </div>
+        </section>
+
+        <!-- ── FINAL ── -->
+        <section id="final" class="final-section">
+            <canvas id="final-canvas" style="position:absolute; inset:0; pointer-events:none;"></canvas>
+            <div style="position:relative; z-index:10; max-width:640px; text-align:center; padding:2rem;">
+                <div id="final-text">
+                    <div onclick="triggerFinalBurst()" style="margin:0 auto 3rem; width:4rem; height:4rem; border-radius:1rem; background:linear-gradient(135deg,var(--nebula-blue),var(--nebula-purple)); display:flex; align-items:center; justify-content:center; font-size:2rem; cursor:pointer; box-shadow:0 0 30px rgba(112,72,216,0.4);">✦</div>
+                    <div id="thank-1" class="heading-font" style="font-size:clamp(28px,5vw,56px); opacity:0; transition:all 1.2s;">Gracias por existir</div>
+                    <div id="thank-2" class="heading-font" style="font-size:clamp(28px,5vw,56px); opacity:0; transition:all 1.2s;">Gracias por cada recuerdo</div>
+                    <div id="thank-3" class="heading-font" style="font-size:clamp(28px,5vw,56px); opacity:0; transition:all 1.2s;">Gracias por cada sonrisa</div>
+                    <div id="thank-4" class="heading-font" style="font-size:clamp(28px,5vw,56px); opacity:0; transition:all 1.2s;">Gracias por ser tú</div>
+                </div>
+                <div style="margin-top:4rem;">
+                    <div onclick="restartExperience()" class="btn-ghost" style="display:inline-flex; align-items:center; gap:0.75rem; cursor:pointer;">
+                        <span style="font-size:0.7rem; letter-spacing:0.2em;">VOLVER AL COMIENZO</span>
+                        <span>⟳</span>
+                    </div>
+                </div>
+                <div style="margin-top:4rem; color:var(--text-dim); font-size:0.8rem; max-width:280px; margin-left:auto; margin-right:auto; line-height:1.7;">
+                    Esta experiencia fue creada con infinito cariño solo para ti.
+                </div>
+                <div style="margin-top:2rem; font-size:0.6rem; letter-spacing:0.2em; color:rgba(240,192,96,0.3);">
+                    UN DETALLE PARA TI • 2026 ✦
+                </div>
+            </div>
+        </section>
+
+    </div><!-- /main-content -->
+
+    <!-- LIGHTBOX -->
+    <div id="lightbox" class="hidden" onclick="if(event.target.id==='lightbox') closeLightbox()">
+        <div onclick="event.stopImmediatePropagation()" style="max-width:640px; width:90%; position:relative;">
+            <div style="display:flex; justify-content:flex-end; margin-bottom:1rem;">
+                <button onclick="closeLightbox()" class="btn-ghost" style="font-size:0.65rem;">CERRAR</button>
+            </div>
+            <img id="lightbox-image" src="" style="width:100%; border-radius:1.25rem; box-shadow:0 0 80px rgba(59,91,219,0.3);" alt="">
+            <div id="lightbox-caption" style="color:rgba(255,255,255,0.5); font-size:0.8rem; margin-top:1rem; text-align:center; letter-spacing:0.1em;"></div>
+        </div>
+    </div>
+
+    <script>
+    // ── AMBIENT SOUND (3 min 15 seg) ───────────────
+    function playAmbientSound() {
+        const AudioContext = window.AudioContext || window.webkitAudioContext
+        if (!AudioContext) return
+        const actx = new AudioContext()
+
+        // Master gain con fade-in al inicio
+        const master = actx.createGain()
+        master.gain.setValueAtTime(0, actx.currentTime)
+        master.gain.linearRampToValueAtTime(1.0, actx.currentTime + 2.5)
+        master.connect(actx.destination)
+
+        // Reverb sintético
+        function makeReverb(dur, decay) {
+            const rate = actx.sampleRate
+            const buf = actx.createBuffer(2, rate * dur, rate)
+            for (let ch = 0; ch < 2; ch++) {
+                const d = buf.getChannelData(ch)
+                for (let i = 0; i < d.length; i++) d[i] = (Math.random()*2-1) * Math.pow(1-i/d.length, decay)
+            }
+            const conv = actx.createConvolver()
+            conv.buffer = buf
+            return conv
+        }
+        const reverb = makeReverb(4, 2.5)
+        const rvGain = actx.createGain(); rvGain.gain.value = 0.38
+        reverb.connect(rvGain); rvGain.connect(master)
+
+        // Nota simple con envelope
+        function note(freq, start, dur, vol, type) {
+            vol = vol || 0.055; type = type || 'sine'
+            const o = actx.createOscillator(), g = actx.createGain()
+            o.type = type; o.frequency.value = freq
+            o.connect(g); g.connect(master); g.connect(reverb)
+            const atk = Math.min(0.5, dur*0.18), rel = Math.min(1.5, dur*0.45)
+            g.gain.setValueAtTime(0, start)
+            g.gain.linearRampToValueAtTime(vol, start+atk)
+            g.gain.setValueAtTime(vol, start+dur-rel)
+            g.gain.linearRampToValueAtTime(0, start+dur)
+            o.start(start); o.stop(start+dur+0.1)
+        }
+
+        // Pad ambiental con LFO sutil
+        function pad(freq, start, dur, vol) {
+            vol = vol || 0.035
+            const o1 = actx.createOscillator(), o2 = actx.createOscillator()
+            const g = actx.createGain()
+            const lfo = actx.createOscillator(), lfoG = actx.createGain()
+            o1.type = 'sine'; o1.frequency.value = freq
+            o2.type = 'sine'; o2.frequency.value = freq * 1.0025
+            lfo.type = 'sine'; lfo.frequency.value = 0.1
+            lfoG.gain.value = vol * 0.25
+            lfo.connect(lfoG); lfoG.connect(g.gain)
+            o1.connect(g); o2.connect(g)
+            g.connect(master); g.connect(reverb)
+            g.gain.setValueAtTime(0, start)
+            g.gain.linearRampToValueAtTime(vol, start+3)
+            g.gain.setValueAtTime(vol, start+dur-3)
+            g.gain.linearRampToValueAtTime(0, start+dur)
+            lfo.start(start); lfo.stop(start+dur)
+            o1.start(start); o1.stop(start+dur)
+            o2.start(start); o2.stop(start+dur)
+        }
+
+        // Campanita brillante
+        function bell(freq, start, vol) {
+            vol = vol || 0.025
+            const o = actx.createOscillator(), g = actx.createGain()
+            o.type = 'sine'; o.frequency.value = freq
+            o.connect(g); g.connect(master); g.connect(reverb)
+            g.gain.setValueAtTime(0, start)
+            g.gain.linearRampToValueAtTime(vol, start+0.015)
+            g.gain.exponentialRampToValueAtTime(0.0001, start+2.5)
+            o.start(start); o.stop(start+2.6)
+        }
+
+        const t = actx.currentTime + 0.3
+        const totalDur = 200  // 3 min 20 seg
+
+        // ── ACORDES base: C - Am - F - G ──
+        // C: Do Mi Sol | Am: La Do Mi | F: Fa La Do | G: Sol Si Re
+        const chords = [
+            [130.81, 164.81, 196.00, 261.63, 329.63],  // C
+            [110.00, 130.81, 164.81, 220.00, 261.63],  // Am
+            [87.31,  110.00, 130.81, 174.61, 220.00],  // F
+            [98.00,  123.47, 146.83, 196.00, 246.94],  // G
+        ]
+        const chordDur = 8
+        const cycleLen = chords.length * chordDur  // 32 seg/ciclo
+
+        for (let cyc = 0; cyc <= Math.ceil(totalDur / cycleLen); cyc++) {
+            const base = t + cyc * cycleLen
+            if (base > t + totalDur) break
+            chords.forEach((chord, ci) => {
+                const cs = base + ci * chordDur
+                if (cs >= t + totalDur) return
+                // Pads graves
+                chord.slice(0, 3).forEach(f => pad(f, cs, chordDur + 2, 0.028))
+                // Notas armónicas medias
+                chord.slice(2).forEach((f, fi) => note(f, cs + fi * 0.3, chordDur * 0.8, 0.034))
+            })
+        }
+
+        // ── MELODÍA SUAVE ──
+        const scale = [261.63,293.66,329.63,349.23,392.00,440.00,493.88,
+                       523.25,587.33,659.25,698.46,783.99,880.00,987.77]
+        const phrases = [
+            [4,6,7,6,4,2,0,2],
+            [2,4,6,7,6,4,6,7],
+            [7,6,4,2,0,2,4,6],
+            [0,2,4,6,7,9,7,6],
+            [6,4,2,0,2,4,6,4],
+            [4,6,9,7,6,4,2,0],
+            [2,4,7,6,4,2,4,6],
+            [9,7,6,4,2,4,6,7],
+        ]
+        let mt = t + 4, pi = 0
+        while (mt < t + totalDur - 5) {
+            const ph = phrases[pi % phrases.length]
+            ph.forEach((si, ni) => {
+                const ns = mt + ni * 0.75
+                if (ns < t + totalDur - 2) note(scale[Math.min(si, scale.length-1)], ns, 1.2, 0.04)
+            })
+            mt += ph.length * 0.75 + 0.8
+            pi++
+        }
+
+        // ── CAMPANITAS ALEATORIAS ──
+        const bells = [523.25,659.25,783.99,1046.50,880.00,698.46,1174.66,1318.51,1567.98]
+        let bt = t + 1.5
+        while (bt < t + totalDur - 2) {
+            bell(bells[Math.floor(Math.random() * bells.length)], bt, 0.018 + Math.random() * 0.018)
+            bt += 2.5 + Math.random() * 3.5
+        }
+
+        // ── FADE OUT final ──
+        master.gain.setValueAtTime(1.0, t + totalDur - 10)
+        master.gain.linearRampToValueAtTime(0, t + totalDur)
+    }
+
+    // ── PASSWORD CHECK ──────────────────────────────
+    function checkPassword() {
+        const input = document.getElementById('pw-input')
+        const error = document.getElementById('pw-error')
+        if (input.value.trim().toUpperCase() === 'DIDIGABO') {
+            playAmbientSound()
+            const screen = document.getElementById('password-screen')
+            screen.style.transition = 'opacity 0.8s'
+            screen.style.opacity = '0'
+            setTimeout(() => screen.style.display = 'none', 850)
+        } else {
+            error.classList.add('show')
+            input.value = ''
+            input.style.borderColor = '#ff6b6b'
+            setTimeout(() => {
+                error.classList.remove('show')
+                input.style.borderColor = 'rgba(240,192,96,0.35)'
+            }, 2000)
+        }
+    }
+
+    // ── SCROLL HELPER ──
+    function scrollTo(id) {
+        document.getElementById(id).scrollIntoView({ behavior: 'smooth' })
+    }
+
+    // ── STARFIELD ──────────────────────────────────
+    function initStarfield() {
+        const canvas = document.getElementById('starfield-canvas')
+        const ctx = canvas.getContext('2d')
+        let W, H, stars = [], shooters = []
+
+        function resize() {
+            W = canvas.width = window.innerWidth
+            H = canvas.height = window.innerHeight
+        }
+
+        function makeStar() {
+            return {
+                x: Math.random() * W,
+                y: Math.random() * H,
+                r: Math.random() * 1.4 + 0.2,
+                alpha: Math.random() * 0.7 + 0.1,
+                da: (Math.random() * 0.008 + 0.002) * (Math.random() < 0.5 ? 1 : -1)
+            }
+        }
+
+        resize()
+        for (let i = 0; i < 280; i++) stars.push(makeStar())
+        window.addEventListener('resize', resize)
+
+        // Constellation data points
+        const constPoints = [
+            {x:0.15,y:0.2},{x:0.2,y:0.35},{x:0.28,y:0.25},{x:0.18,y:0.45},
+            {x:0.75,y:0.15},{x:0.82,y:0.3},{x:0.7,y:0.38},{x:0.85,y:0.18},
+            {x:0.45,y:0.6},{x:0.55,y:0.55},{x:0.5,y:0.7},{x:0.62,y:0.65}
+        ]
+        const constLines = [
+            [0,1],[1,2],[1,3],[4,5],[5,6],[4,7],[8,9],[9,10],[10,11],[8,11]
+        ]
+
+        function loop() {
+            ctx.clearRect(0,0,W,H)
+
+            // draw constellation lines
+            ctx.strokeStyle = 'rgba(240,192,96,0.06)'
+            ctx.lineWidth = 0.8
+            constLines.forEach(([a,b]) => {
+                const pa = constPoints[a], pb = constPoints[b]
+                ctx.beginPath()
+                ctx.moveTo(pa.x*W, pa.y*H)
+                ctx.lineTo(pb.x*W, pb.y*H)
+                ctx.stroke()
+            })
+            // constellation stars
+            constPoints.forEach(p => {
+                ctx.beginPath()
+                ctx.arc(p.x*W, p.y*H, 1.8, 0, Math.PI*2)
+                ctx.fillStyle = 'rgba(240,192,96,0.35)'
+                ctx.fill()
+            })
+
+            // regular stars
+            stars.forEach(s => {
+                s.alpha += s.da
+                if (s.alpha > 0.9 || s.alpha < 0.05) s.da *= -1
+                ctx.beginPath()
+                ctx.arc(s.x, s.y, s.r, 0, Math.PI*2)
+                ctx.fillStyle = `rgba(255,255,255,${s.alpha})`
+                ctx.fill()
+            })
+
+            // shooting stars
+            if (Math.random() < 0.004) {
+                shooters.push({
+                    x: Math.random() * W * 0.7,
+                    y: Math.random() * H * 0.4,
+                    len: 80 + Math.random() * 120,
+                    speed: 8 + Math.random() * 6,
+                    alpha: 1
+                })
+            }
+            shooters = shooters.filter(s => s.alpha > 0)
+            shooters.forEach(s => {
+                const grad = ctx.createLinearGradient(s.x, s.y, s.x + s.len, s.y + s.len * 0.4)
+                grad.addColorStop(0, `rgba(255,255,255,${s.alpha})`)
+                grad.addColorStop(1, 'transparent')
+                ctx.strokeStyle = grad
+                ctx.lineWidth = 1.5
+                ctx.beginPath()
+                ctx.moveTo(s.x, s.y)
+                ctx.lineTo(s.x + s.len, s.y + s.len * 0.4)
+                ctx.stroke()
+                s.x += s.speed
+                s.y += s.speed * 0.4
+                s.alpha -= 0.025
+            })
+
+            requestAnimationFrame(loop)
+        }
+        loop()
+    }
+
+    // ── DATA ───────────────────────────────────────
+    const images = [
+        { src: "imagenes/imagen1.png", caption: "Donde la risa se vuelve hogar • Nosotras" },
+        { src: "imagenes/imagen2.png", caption: "Luces de colores, alma de una sola • Siempre juntas" },
+        { src: "imagenes/imagen3.png", caption: "Corazones que se eligen todos los días ❤️" },
+        { src: "imagenes/imagen4.png", caption: "Dos almas, un solo universo • Para siempre" }
+    ]
+
+    // ── GALLERY ────────────────────────────────────
+    function populateGallery() {
+        const container = document.getElementById('gallery-grid')
+        images.forEach((img, i) => {
+            const div = document.createElement('div')
+            div.className = 'photo-frame'
+            div.style.cssText = 'position:relative; overflow:hidden; border-radius:1rem; cursor:pointer; border:1px solid rgba(240,192,96,0.12);'
+            div.innerHTML = `
+                <img src="${img.src}" style="width:100%; aspect-ratio:4/5; object-fit:cover; display:block;" alt="">
+                <div style="position:absolute; inset:0; background:linear-gradient(to top,rgba(3,7,18,0.7) 0%,transparent 55%);"></div>
+                <div style="position:absolute; bottom:1.25rem; left:1.25rem; color:white;">
+                    <div style="font-size:0.65rem; opacity:0.6; letter-spacing:0.1em;">${i+1} / 4</div>
+                    <div style="font-size:1rem; font-family:'Playfair Display',serif;">${img.caption.split('•')[0]}</div>
+                </div>
+            `
+            div.onclick = () => openLightbox(i)
+            container.appendChild(div)
+        })
+    }
+
+    // ── LIGHTBOX ───────────────────────────────────
+    let currentLightboxIndex = 0
+    function openLightbox(i) {
+        currentLightboxIndex = i
+        document.getElementById('lightbox-image').src = images[i].src
+        document.getElementById('lightbox-caption').textContent = images[i].caption
+        document.getElementById('lightbox').classList.remove('hidden')
+        document.documentElement.style.overflow = 'hidden'
+    }
+    function closeLightbox() {
+        document.getElementById('lightbox').classList.add('hidden')
+        document.documentElement.style.overflow = ''
+    }
+
+    // ── LETTER ─────────────────────────────────────
+    function openLetter() {
+        const env = document.getElementById('envelope')
+        const content = document.getElementById('letter-content')
+        env.style.cssText += 'transform:scale(0.6) translateY(-60px); opacity:0; transition:all 0.6s;'
+        setTimeout(() => {
+            content.classList.remove('hidden')
+            content.style.opacity = '0'
+            content.style.transform = 'translateY(40px)'
+            setTimeout(() => {
+                content.style.transition = 'all 1s cubic-bezier(0.34,1.56,0.64,1)'
+                content.style.opacity = '1'
+                content.style.transform = 'translateY(0)'
+            }, 10)
+        }, 600)
+    }
+    function closeLetter() {
+        const env = document.getElementById('envelope')
+        const content = document.getElementById('letter-content')
+        content.style.transition = 'all 0.4s'
+        content.style.opacity = '0'
+        setTimeout(() => {
+            content.classList.add('hidden')
+            env.style.transform = ''
+            env.style.opacity = '1'
+        }, 420)
+    }
+
+    // ── QUALITIES ──────────────────────────────────
+    const qualities = ["ÚNICA","ESPECIAL","BRILLANTE","VALIENTE","AUTÉNTICA","INCREÍBLE","LEAL","FUERTE","INSPIRADORA","MARAVILLOSA","GENTIL","RADIANTE"]
+    function createQualities() {
+        const c = document.getElementById('qualities-container')
+        qualities.forEach((w, i) => {
+            const el = document.createElement('div')
+            const rot = (Math.random() * 20 - 10).toFixed(1)
+            el.className = 'quality-word heading-font'
+            el.style.cssText = `
+                font-size:${28 + Math.random()*40}px;
+                left:${8 + Math.random()*76}%;
+                top:${12 + Math.random()*60}%;
+                opacity:${(0.1 + Math.random()*0.45).toFixed(2)};
+                color:#e2e8f0;
+                transform:rotate(${rot}deg);
+                cursor:default; user-select:none;
+            `
+            el.textContent = w
+            c.appendChild(el)
+        })
+    }
+
+    // ── CONSTELLATION CANVAS ───────────────────────
+    function initConstellation() {
+        const canvas = document.getElementById('constellation-canvas')
+        if (!canvas) return
+        const ctx = canvas.getContext('2d')
+        const parent = canvas.parentElement
+        canvas.width = parent.clientWidth
+        canvas.height = parent.clientHeight
+
+        const W = canvas.width, H = canvas.height
+        let mx = W/2, my = H/2
+
+        const stars = Array.from({length:22}, () => ({
+            x: Math.random() * W,
+            y: Math.random() * H,
+            r: 1 + Math.random() * 2.5,
+            alpha: 0.3 + Math.random() * 0.5
+        }))
+
+        canvas.addEventListener('mousemove', e => {
+            const rect = canvas.getBoundingClientRect()
+            mx = e.clientX - rect.left
+            my = e.clientY - rect.top
+        })
+
+        function constellationLoop() {
+            ctx.clearRect(0, 0, W, H)
+
+            // glow connections near cursor
+            stars.forEach((s, i) => {
+                const dx = s.x - mx, dy = s.y - my
+                const dist = Math.sqrt(dx*dx + dy*dy)
+                if (dist < 150) {
+                    stars.forEach((t, j) => {
+                        if (j === i) return
+                        const dx2 = s.x - t.x, dy2 = s.y - t.y
+                        const d2 = Math.sqrt(dx2*dx2 + dy2*dy2)
+                        if (d2 < 160) {
+                            const a = (1 - d2/160) * (1 - dist/150) * 0.6
+                            ctx.strokeStyle = `rgba(240,192,96,${a})`
+                            ctx.lineWidth = 0.8
+                            ctx.beginPath()
+                            ctx.moveTo(s.x, s.y)
+                            ctx.lineTo(t.x, t.y)
+                            ctx.stroke()
+                        }
+                    })
+                }
+            })
+
+            stars.forEach(s => {
+                const dx = s.x - mx, dy = s.y - my
+                const dist = Math.sqrt(dx*dx + dy*dy)
+                const glow = dist < 140 ? 1 - dist/140 : 0
+                const r = s.r + glow * 2.5
+                ctx.beginPath()
+                ctx.arc(s.x, s.y, r, 0, Math.PI*2)
+                if (glow > 0) {
+                    const grad = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, r*3)
+                    grad.addColorStop(0, `rgba(240,192,96,${s.alpha + glow*0.5})`)
+                    grad.addColorStop(1, 'transparent')
+                    ctx.fillStyle = grad
+                } else {
+                    ctx.fillStyle = `rgba(255,255,255,${s.alpha})`
+                }
+                ctx.fill()
+            })
+
+            requestAnimationFrame(constellationLoop)
+        }
+        constellationLoop()
+    }
+
+    // ── MESSAGES ───────────────────────────────────
+    const messages = [
+        { emoji:"🌠", text:"Eres la persona que el destino me regaló sin que yo lo pidiera" },
+        { emoji:"🌙", text:"Mis secretos más hondos viven seguros en tu corazón" },
+        { emoji:"✨", text:"Cuando el mundo se pone gris, tú eres todo el color que necesito" },
+        { emoji:"🪐", text:"No elegimos a la familia, pero a ti te hubiera elegido igual" },
+        { emoji:"⭐", text:"Reír contigo es la forma más bonita que conozco de existir" },
+        { emoji:"💫", text:"Eres mi espejo favorito, el que me muestra lo mejor de mí" }
+    ]
+    function populateMessages() {
+        const c = document.getElementById('messages-container')
+        messages.forEach(m => {
+            const card = document.createElement('div')
+            card.className = 'glass-card'
+            card.style.cssText = 'padding:1.75rem;'
+            card.innerHTML = `
+                <div style="font-size:3rem; margin-bottom:1rem;">${m.emoji}</div>
+                <div class="heading-font" style="font-size:1.3rem; line-height:1.25; letter-spacing:-0.01em;">${m.text}</div>
+                <div style="font-size:0.65rem; color:var(--text-dim); margin-top:1.5rem; letter-spacing:0.15em;">— siempre cierto —</div>
+            `
+            c.appendChild(card)
+        })
+    }
+
+    // ── FINAL BURST ────────────────────────────────
+    const finalParticles = []
+    let finalCtx, finalW, finalH
+    function initFinalCanvas() {
+        const canvas = document.getElementById('final-canvas')
+        if (!canvas) return
+        finalCtx = canvas.getContext('2d')
+        finalW = canvas.width = canvas.parentElement.clientWidth
+        finalH = canvas.height = canvas.parentElement.clientHeight
+        ;(function loop() {
+            finalCtx.clearRect(0,0,finalW,finalH)
+            for (let i = finalParticles.length-1; i >= 0; i--) {
+                const p = finalParticles[i]
+                p.x += p.vx; p.y += p.vy
+                p.vy += 0.08; p.life--
+                if (p.life <= 0) { finalParticles.splice(i,1); continue }
+                const a = p.life / p.maxLife
+                finalCtx.beginPath()
+                finalCtx.arc(p.x, p.y, p.r * a, 0, Math.PI*2)
+                finalCtx.fillStyle = p.color.replace('1)', `${a})`)
+                finalCtx.fill()
+            }
+            requestAnimationFrame(loop)
+        })()
+    }
+    function triggerFinalBurst() {
+        const cx = finalW/2, cy = finalH*0.5
+        const colors = ['rgba(240,192,96,1)','rgba(199,125,255,1)','rgba(59,91,219,1)','rgba(255,255,255,1)']
+        for (let i = 0; i < 80; i++) {
+            const angle = Math.random() * Math.PI * 2
+            const speed = 2 + Math.random() * 7
+            finalParticles.push({
+                x:cx, y:cy,
+                vx: Math.cos(angle)*speed, vy: Math.sin(angle)*speed - 3,
+                r: 2 + Math.random()*3,
+                life: 60 + Math.random()*60,
+                maxLife: 120,
+                color: colors[Math.floor(Math.random()*colors.length)]
+            })
+        }
+        const texts = ['thank-1','thank-2','thank-3','thank-4']
+        texts.forEach((id, i) => {
+            setTimeout(() => {
+                const el = document.getElementById(id)
+                el.style.opacity = '1'
+                el.style.transform = 'translateY(-12px)'
+            }, i*200)
+        })
+    }
+
+    // ── EXPERIENCE FLOW ────────────────────────────
+    function startExperience() {
+        const intro = document.getElementById('intro-screen')
+        intro.style.transition = 'opacity 1s'
+        intro.style.opacity = '0'
+        setTimeout(() => {
+            intro.style.display = 'none'
+            document.getElementById('main-content').style.display = 'block'
+            initStarfield()
+            initConstellation()
+            initFinalCanvas()
+            populateGallery()
+            populateMessages()
+            createQualities()
+        }, 900)
+
+        let finalTriggered = false
+        window.addEventListener('scroll', () => {
+            if (!finalTriggered && window.scrollY > document.body.scrollHeight * 0.75) {
+                finalTriggered = true
+                setTimeout(triggerFinalBurst, 1200)
+            }
+        })
+    }
+
+    function restartExperience() {
+        window.scrollTo({ top:0, behavior:'smooth' })
+        setTimeout(() => {
+            const intro = document.getElementById('intro-screen')
+            intro.style.transition = 'none'
+            intro.style.opacity = '1'
+            intro.style.display = 'flex'
+        }, 800)
+    }
+
+    // Keyboard enter on password
+    document.getElementById('pw-input').focus()
+    </script>
+</body>
+</html>
